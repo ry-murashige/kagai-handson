@@ -36,14 +36,21 @@ export async function POST(req: Request) {
     }),
   );
 
-  // 回答テキストだけを取り出して、そのままブラウザへ流す
+  // ツールの呼び出しと回答テキストを、1 行 1 件の JSON にしてブラウザへ流す
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
     async start(controller) {
+      const send = (data: object) =>
+        controller.enqueue(encoder.encode(JSON.stringify(data) + "\n"));
       try {
         for await (const event of res.stream!) {
+          const toolName = event.contentBlockStart?.start?.toolUse?.name;
+          if (toolName) {
+            send({ type: "tool", name: toolName });
+            continue;
+          }
           const chunk = event.contentBlockDelta?.delta?.text;
-          if (chunk) controller.enqueue(encoder.encode(chunk));
+          if (chunk) send({ type: "text", text: chunk });
         }
       } finally {
         controller.close();
@@ -52,6 +59,6 @@ export async function POST(req: Request) {
   });
 
   return new Response(stream, {
-    headers: { "Content-Type": "text/plain; charset=utf-8" },
+    headers: { "Content-Type": "application/x-ndjson; charset=utf-8" },
   });
 }
