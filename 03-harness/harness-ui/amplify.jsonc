@@ -1,0 +1,17 @@
+{
+  "name": "harness-ui",
+  "deploy": {
+    "install": "npm ci",
+    "build": "npx @aws-amplifygen3/adapter-nextjs",
+    "output_directory": ".amplify"
+  },
+  "backend": {
+    "auth": {
+      "appName": "RAG Agent",
+      "emailAndPassword": { "enabled": true },
+      "platform": {
+        "hostedUi": { "enabled": true }
+      }
+    }
+  }
+}
